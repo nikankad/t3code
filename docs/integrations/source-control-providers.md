@@ -41,6 +41,13 @@ T3 Code works with the platforms your team already uses:
 - Open the review directly in your browser with one click
 - Check out a teammate's branch to review code locally
 
+**Clean up local branches**
+
+- Open the branch picker and right-click an unused local branch
+- Choose **Delete local branch**, then confirm the branch name
+- T3 Code uses Git's safe delete behavior: branches with unmerged commits are kept
+- Deleting a local branch does not delete its matching remote branch
+
 ### Know Your Setup at a Glance
 
 The **Source Control settings** page shows you exactly what's connected:

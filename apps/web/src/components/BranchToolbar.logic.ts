@@ -235,6 +235,17 @@ export function resolveBranchSelectionTarget(input: {
   };
 }
 
+export function canDeleteLocalBranch(
+  refName: Pick<VcsRef, "isRemote" | "current" | "isDefault" | "worktreePath">,
+): boolean {
+  return (
+    refName.isRemote !== true &&
+    !refName.current &&
+    !refName.isDefault &&
+    refName.worktreePath === null
+  );
+}
+
 export function shouldIncludeBranchPickerItem(input: {
   itemValue: string;
   normalizedQuery: string;

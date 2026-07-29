@@ -1084,6 +1084,55 @@ it.layer(TestLayer)("GitVcsDriver core integration", (it) => {
       }),
     );
 
+    it.effect("safely deletes a local branch without deleting its remote branch", () =>
+      Effect.gen(function* () {
+        const cwd = yield* makeTmpDir();
+        const remote = yield* makeTmpDir("git-vcs-driver-remote-");
+        const { initialBranch } = yield* initRepoWithCommit(cwd);
+        yield* git(remote, ["init", "--bare"]);
+        yield* git(cwd, ["remote", "add", "origin", remote]);
+        yield* git(cwd, ["checkout", "-b", "feature/delete-me"]);
+        yield* git(cwd, ["push", "-u", "origin", "feature/delete-me"]);
+        yield* git(cwd, ["checkout", initialBranch]);
+        const driver = yield* GitVcsDriver.GitVcsDriver;
+
+        yield* driver.deleteRef({ cwd, refName: "feature/delete-me" });
+
+        const refs = yield* driver.listRefs({ cwd });
+        assert.equal(
+          refs.refs.some((ref) => ref.name === "feature/delete-me"),
+          false,
+        );
+        assert.equal(
+          refs.refs.some((ref) => ref.name === "origin/feature/delete-me" && ref.isRemote),
+          true,
+        );
+      }),
+    );
+
+    it.effect("refuses to delete a local branch with unmerged commits", () =>
+      Effect.gen(function* () {
+        const cwd = yield* makeTmpDir();
+        const { initialBranch } = yield* initRepoWithCommit(cwd);
+        yield* git(cwd, ["checkout", "-b", "feature/unmerged"]);
+        yield* writeTextFile(cwd, "feature.txt", "unmerged\n");
+        yield* git(cwd, ["add", "feature.txt"]);
+        yield* git(cwd, ["commit", "-m", "unmerged commit"]);
+        yield* git(cwd, ["checkout", initialBranch]);
+        const driver = yield* GitVcsDriver.GitVcsDriver;
+
+        const error = yield* driver
+          .deleteRef({ cwd, refName: "feature/unmerged" })
+          .pipe(Effect.flip);
+
+        assert.instanceOf(error, GitCommandError);
+        assert.equal(
+          (yield* driver.listRefs({ cwd })).refs.some((ref) => ref.name === "feature/unmerged"),
+          true,
+        );
+      }),
+    );
+
     it.effect("returns the existing refName when rename source and target match", () =>
       Effect.gen(function* () {
         const cwd = yield* makeTmpDir();

@@ -3,6 +3,7 @@ import * as Schema from "effect/Schema";
 
 import {
   VcsCreateWorktreeInput,
+  VcsDeleteRefInput,
   GitPreparePullRequestThreadInput,
   GitRunStackedActionResult,
   GitRunStackedActionInput,
@@ -10,6 +11,7 @@ import {
 } from "./git.ts";
 
 const decodeCreateWorktreeInput = Schema.decodeUnknownSync(VcsCreateWorktreeInput);
+const decodeDeleteRefInput = Schema.decodeUnknownSync(VcsDeleteRefInput);
 const decodePreparePullRequestThreadInput = Schema.decodeUnknownSync(
   GitPreparePullRequestThreadInput,
 );
@@ -39,6 +41,14 @@ describe("VcsCreateWorktreeInput", () => {
     });
 
     expect(parsed.baseRefName).toBe("origin/main");
+  });
+});
+
+describe("VcsDeleteRefInput", () => {
+  it("accepts a local branch deletion request", () => {
+    const parsed = decodeDeleteRefInput({ cwd: "/repo", refName: "feature/cleanup" });
+
+    expect(parsed).toEqual({ cwd: "/repo", refName: "feature/cleanup" });
   });
 });
 

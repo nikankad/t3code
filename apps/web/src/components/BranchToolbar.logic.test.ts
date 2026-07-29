@@ -2,6 +2,7 @@ import { EnvironmentId, type VcsRef } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 import {
   dedupeRemoteBranchesWithLocalMatches,
+  canDeleteLocalBranch,
   deriveLocalBranchNameFromRemoteRef,
   resolveEnvironmentOptionLabel,
   resolveBranchSelectionTarget,
@@ -484,6 +485,28 @@ describe("deriveLocalBranchNameFromRemoteRef", () => {
   it("returns the original name when ref is malformed", () => {
     expect(deriveLocalBranchNameFromRemoteRef("origin/")).toBe("origin/");
     expect(deriveLocalBranchNameFromRemoteRef("/feature/demo")).toBe("/feature/demo");
+  });
+});
+
+describe("canDeleteLocalBranch", () => {
+  const eligibleBranch: VcsRef = {
+    name: "feature/cleanup",
+    current: false,
+    isDefault: false,
+    worktreePath: null,
+  };
+
+  it("allows an unused local branch", () => {
+    expect(canDeleteLocalBranch(eligibleBranch)).toBe(true);
+  });
+
+  it.each([
+    ["remote", { ...eligibleBranch, isRemote: true }],
+    ["current", { ...eligibleBranch, current: true }],
+    ["default", { ...eligibleBranch, isDefault: true }],
+    ["checked out in a worktree", { ...eligibleBranch, worktreePath: "/repo/worktree" }],
+  ])("rejects a %s branch", (_label, branch) => {
+    expect(canDeleteLocalBranch(branch)).toBe(false);
   });
 });
 
